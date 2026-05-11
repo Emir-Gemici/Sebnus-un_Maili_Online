@@ -1,0 +1,11 @@
+version: '3'
+services:
+  mail-server:
+    image: greenmail/standalone:latest
+    container_name: boostmail-dmz-server
+    ports:
+      - "3025:3025" # SMTP Portu (Mail Gönderme)
+      - "3143:3143" # IMAP Portu (Mail Çekme)
+    environment:
+      # Sunucu ayağa kalkarken otomatik oluşturulacak test kullanıcıları ve şifreleri:
+      - GREENMAIL_OPTS=-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled=false -Dgreenmail.users=efe@boostmail.local:1234,emin@boostmail.local:1234,test@test.com:1234
