@@ -28,15 +28,15 @@ import javax.mail.internet.MimeMessage;
  * Desteklenen sunucular: hMailServer (lokal), Docker mailserver, Postfix+Dovecot
  */
 public class NetworkService {
-
+    private static String sunucuId = "10.112.179.140";
     // =====================================================================
     //  YAPILANDIRMA — Ortamınıza göre bu değerleri değiştirin
     // =====================================================================
-    private static final String  IMAP_HOST   = "10.112.179.140";
+    private static final String  IMAP_HOST   = sunucuId;
     private static final int     IMAP_PORT   = 3143;        // SSL/TLS için 993
     private static final boolean IMAP_SSL    = false;      // 993 portunu kullanıyorsanız true
 
-    private static final String  SMTP_HOST   = "10.112.179.140";
+    private static final String  SMTP_HOST   = sunucuId;
     private static final int     SMTP_PORT   = 3025;        // Plain local (hMailServer) için 25
     private static final boolean SMTP_TLS    = true;       // STARTTLS için true, 25 portunda false
     // =====================================================================

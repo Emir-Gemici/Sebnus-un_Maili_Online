@@ -546,6 +546,7 @@ public class EmailClient extends Application {
                 removeBtn.setTooltip(new Tooltip("Hesabı kaldır"));
 
                 loginBtn.setOnAction(e -> {
+                    // --- ŞİFRE DİYALOĞU ---
                     Dialog<String> dialog = new Dialog<>();
                     dialog.setTitle("Şifre Gerekli");
                     dialog.setHeaderText(email + " için şifre girin:");
@@ -554,24 +555,30 @@ public class EmailClient extends Application {
 
                     HBox hbox = new HBox(10);
                     hbox.setAlignment(Pos.CENTER_LEFT);
+
                     PasswordField passwordField = new PasswordField();
                     passwordField.setPromptText("Şifre");
 
-                    // Şifre göster/gizle toggle
                     TextField textField = new TextField();
                     textField.setPromptText("Şifre");
                     textField.setVisible(false);
                     textField.setManaged(false);
+
                     Button toggleButton = new Button("👁");
+                    toggleButton.setStyle("-fx-cursor: hand; -fx-font-size: 16px;");
                     toggleButton.setOnAction(ev -> {
                         if (textField.isVisible()) {
                             passwordField.setText(textField.getText());
-                            textField.setVisible(false); textField.setManaged(false);
-                            passwordField.setVisible(true); passwordField.setManaged(true);
+                            textField.setVisible(false);
+                            textField.setManaged(false);
+                            passwordField.setVisible(true);
+                            passwordField.setManaged(true);
                         } else {
                             textField.setText(passwordField.getText());
-                            passwordField.setVisible(false); passwordField.setManaged(false);
-                            textField.setVisible(true); textField.setManaged(true);
+                            passwordField.setVisible(false);
+                            passwordField.setManaged(false);
+                            textField.setVisible(true);
+                            textField.setManaged(true);
                         }
                     });
 
@@ -586,18 +593,74 @@ public class EmailClient extends Application {
                         return null;
                     });
 
+                    // --- ANA FARK BURADA: diyalog kapandıktan sonra Task başlıyor ---
                     dialog.showAndWait().ifPresent(password -> {
-                        User authenticated = dataService.authenticateUser(email, password);
-                        if (authenticated != null) {
-                            currentUser = authenticated;
-                            inboxEmails.setAll(currentUser.getInbox());
-                            outboxEmails.setAll(currentUser.getOutbox());
-                            trashEmails.setAll(currentUser.getTrash());
+                        if (password == null || password.isEmpty()) {
+                            showAlert("Hata", "Şifre boş olamaz!");
+                            return;
+                        }
+
+                        // UI kilitle
+                        loginBtn.setDisable(true);
+                        loginBtn.setText("Bağlanıyor...");
+
+                        // Normal login ile aynı Task yapısı
+                        Task<List<Email>> loginTask = new Task<>() {
+                            @Override
+                            protected List<Email> call() throws Exception {
+                                // 1. ADIM: Ağ doğrulaması
+                                boolean networkAuth = networkService.login(email, password);
+                                if (!networkAuth) return null;
+
+                                // 2. ADIM: Mailleri çek
+                                return networkService.fetchInbox();
+                            }
+                        };
+
+                        loginTask.setOnSucceeded(ev -> {
+                            loginBtn.setDisable(false);
+                            loginBtn.setText("Giriş Yap");
+
+                            List<Email> fetchedEmails = loginTask.getValue();
+
+                            if (fetchedEmails == null) {
+                                showAlert("Hata", "Sunucu reddetti: Hatalı şifre!");
+                                dataService.logEvent("BAŞARISIZ GİRİŞ (Kayıtlı Hesap - ZTNA Blok): " + email);
+                                return;
+                            }
+
+                            // Başarılı
+                            currentUser = new User(email, password);
+                            dataService.logEvent("BAŞARILI GİRİŞ (Kayıtlı Hesap - ZTNA): " + email);
+
+                            // Yerel profil bilgilerini aktar
+                            User localProfile = dataService.findUserByEmail(email);
+                            if (localProfile != null) {
+                                currentUser.setProfileImage(localProfile.getProfileImage());
+                            } else {
+                                dataService.getUsers().add(currentUser);
+                                dataService.saveUsers();
+                            }
+
+                            inboxEmails.setAll(fetchedEmails);
+                            outboxEmails.clear();
+                            trashEmails.clear();
+
                             createMainScene();
                             primaryStage.setScene(mainScene);
-                        } else {
-                            showAlert("Hata", "Hatalı şifre!");
-                        }
+                        });
+
+                        loginTask.setOnFailed(ev -> {
+                            loginBtn.setDisable(false);
+                            loginBtn.setText("Giriş Yap");
+                            Throwable ex = loginTask.getException();
+                            showAlert("Ağ Hatası",
+                                    "Sunucuya ulaşılamıyor:\n" + (ex != null ? ex.getMessage() : "Bilinmeyen hata"));
+                        });
+
+                        Thread t = new Thread(loginTask);
+                        t.setDaemon(true);
+                        t.start();
                     });
                 });
 
@@ -632,7 +695,6 @@ public class EmailClient extends Application {
         rememberedAccountsScene = new Scene(rememberedScreen, 1000, 650);
         applyTheme();
     }
-
     // --- SAHNE OLUŞTURMA: MAIN SCREEN (ANA EKRAN) ---
 
     private void createMainScene() {

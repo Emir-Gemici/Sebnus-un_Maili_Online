@@ -8,4 +8,4 @@ services:
       - "3143:3143" # IMAP Portu (Mail Çekme)
     environment:
       # Sunucu ayağa kalkarken otomatik oluşturulacak test kullanıcıları ve şifreleri:
-      - GREENMAIL_OPTS=-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled=false -Dgreenmail.users=efe@boostmail.local:1234,emin@boostmail.local:1234,test@test.com:1234
+      - GREENMAIL_OPTS=-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled=false -Dgreenmail.users=efe@boostmail.local:1234,emin@boostmail.local:1234,test@test.com:1234, -Dgreenmail.users=yunus@boostmail.local:1234
